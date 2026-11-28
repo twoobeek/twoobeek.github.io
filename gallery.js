@@ -37,6 +37,31 @@ const IMAGES = [
 // ─────────────────────────────────────────────────────────────────────────────
 // RENDER GALLERY  (masonry via CSS columns)
 // ─────────────────────────────────────────────────────────────────────────────
+// ── Text our fonts can't draw (e.g. Japanese) falls back to the system font,
+// which is much thinner than Fraunces/Caveat. Such runs get the "fb" class,
+// which thickens them (see style.css). Latin, Greek and Cyrillic are left out:
+// our fonts or the serif fallbacks before the system font draw them bold.
+const FALLBACK_RUN = /((?:[^\p{sc=Latin}\p{sc=Greek}\p{sc=Cyrillic}\p{sc=Common}\p{sc=Inherited}]|[\u3000-\u303F\u30FC\uFF00-\uFFEF])+)/u;
+
+function appendText(parent, text) {
+  text.split(FALLBACK_RUN).forEach((part, i) => {
+    if (!part) return;
+    if (i % 2) {
+      const span = document.createElement('span');
+      span.className = 'fb';
+      span.textContent = part;
+      parent.appendChild(span);
+    } else {
+      parent.appendChild(document.createTextNode(part));
+    }
+  });
+}
+
+function setText(el, text) {
+  el.textContent = '';
+  appendText(el, text);
+}
+
 function renderGallery() {
   const container = document.getElementById('gallery');
   container.innerHTML = '';
@@ -67,13 +92,13 @@ function renderGallery() {
     const randomAngle = () => (Math.random() * 1.8 + 0.7) * (Math.random() < 0.5 ? 1 : -1);
     fig.addEventListener('mouseenter', () => {
       fig.style.setProperty('--hover-rotate', `${randomAngle().toFixed(1)}deg`);
-      bgTitle.textContent = item.title || item.shortTitle;
+      setText(bgTitle, item.title || item.shortTitle);
       bgTitle.classList.add('visible');
     });
     fig.addEventListener('mouseleave', () => bgTitle.classList.remove('visible'));
     fig.addEventListener('focus', () => {
       fig.style.setProperty('--hover-rotate', `${randomAngle().toFixed(1)}deg`);
-      bgTitle.textContent = item.title || item.shortTitle;
+      setText(bgTitle, item.title || item.shortTitle);
       bgTitle.classList.add('visible');
     });
     fig.addEventListener('blur', () => bgTitle.classList.remove('visible'));
@@ -100,6 +125,7 @@ function renderGallery() {
     for (const char of captionText) {
       const s = document.createElement('span');
       s.textContent = char;
+      if (FALLBACK_RUN.test(char)) s.classList.add('fb');
       if (char.trim()) s.style.color = randomColor();
       inner.appendChild(s);
     }
@@ -196,7 +222,7 @@ function loadLightboxImage(delta = 0) {
 
   new Image().src = bgSrc; // warm the cache so bg is ready when lbImg loads
   renderLightboxTitle(item);
-  lbDescription.textContent = pickDescription(item.description);
+  setText(lbDescription, pickDescription(item.description));
   lbCounter.textContent = `${currentIdx + 1} / ${IMAGES.length}`;
 }
 
@@ -221,7 +247,7 @@ function renderLightboxTitle(item) {
   words.forEach((word, i) => {
     if (rotateWords[word] !== undefined) {
       const span = document.createElement('span');
-      span.textContent = word;
+      appendText(span, word);
       span.style.display = 'inline-block';
       span.style.whiteSpace = 'nowrap';
       span.style.verticalAlign = 'middle';
@@ -229,7 +255,7 @@ function renderLightboxTitle(item) {
       lbTitle.appendChild(span);
       rotatedSpans.push({ span, deg: rotateWords[word] });
     } else {
-      lbTitle.appendChild(document.createTextNode(word));
+      appendText(lbTitle, word);
     }
     if (i < words.length - 1) lbTitle.appendChild(document.createTextNode(' '));
   });

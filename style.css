@@ -36,7 +36,8 @@
   --text:        #FDC300;
   --text-muted:  #c99e00;
   --gap:         10px;
-  --hand:        'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+  --system:      -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --hand:        'Caveat', 'Segoe Print', 'Bradley Hand', var(--system);
   --spring:      linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 18.9%, 1.077 21.4%, 1.121 24.3%, 1.149 27.8%, 1.149 31.5%, 1.04 43.4%, 1.016 48.9%, 0.995 59%, 1);
 }
 
@@ -47,7 +48,10 @@ body {
   background-size: 400% 400%;
   animation: bg-hue 6s linear infinite;
   color: var(--text);
-  font-family: 'Fraunces', 'Iowan Old Style', Georgia, 'Noto Serif CJK JP', 'Hiragino Mincho ProN', serif;
+  /* Fraunces and Caveat only cover Latin (and Caveat Cyrillic). Characters they
+     lack, such as Japanese, skip past the Latin-only fallbacks to the system UI
+     font the site used before the redesign (now --system). */
+  font-family: 'Fraunces', 'Iowan Old Style', Georgia, var(--system);
   min-height: 100vh;
 }
 
@@ -106,6 +110,14 @@ header h1 {
    these filters would recompute them on every frame, not just on each step. */
 html[data-boil="1"] header h1 { filter: url(#boil-1); }
 html[data-boil="2"] header h1 { filter: url(#boil-2); }
+/* Fallback-font runs, marked by appendText() in gallery.js. A stroke thickens
+   them on any device, even where the system font has no heavy weight. The
+   fill is painted over the inner half, so only the outside grows. */
+.fb {
+  -webkit-text-stroke: 0.02em currentColor;
+  paint-order: stroke fill;
+}
+
 .lb-title { filter: url(#boil-0); }
 html[data-boil="1"] .lightbox.open .lb-title { filter: url(#boil-1); }
 html[data-boil="2"] .lightbox.open .lb-title { filter: url(#boil-2); }
@@ -514,7 +526,7 @@ main {
   line-height: 1;
   padding: 0;
   opacity: 1;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--system);
   font-size: 5rem;
   transition: transform 0.15s ease;
   -webkit-tap-highlight-color: transparent;
